@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WagLuv</title>
+    <title>와그럽 WagLuv 추천 반려견 쇼핑</title>
     <style>
         * {
             margin: 0;
@@ -33,27 +33,6 @@
             padding: 5px;
         }
 
-        .search-container {
-            max-width: 600px;
-            margin: 0 auto 12px;
-            padding: 0 10px;
-        }
-
-        .search-box {
-            width: 100%;
-            padding: 10px 16px;
-            font-size: 0.9rem;
-            border: none;
-            border-radius: 20px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-            outline: none;
-            transition: box-shadow 0.3s ease;
-        }
-
-        .search-box:focus {
-            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
-        }
-
         .disclaimer {
             max-width: 600px;
             margin: 0 auto 12px;
@@ -76,6 +55,55 @@
             color: #7f8c8d;
         }
 
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 8px;
+            padding: 0 10px;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+            outline: none;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .search-box:focus {
+            box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .category-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            max-width: 600px;
+            margin: 0 auto 10px;
+            padding: 0 10px;
+        }
+
+        .category-chip {
+            border: none;
+            border-radius: 16px;
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #7a5c1e;
+            background: rgba(255, 255, 255, 0.75);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .category-chip.active {
+            background: #2c3e50;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
         .product-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -93,6 +121,10 @@
             cursor: pointer;
         }
 
+        .product-card:active {
+            transform: scale(0.98);
+        }
+
         .product-badge {
             position: absolute;
             top: 6px;
@@ -106,10 +138,6 @@
             padding: 3px 6px;
             border-radius: 4px;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        .product-card:active {
-            transform: scale(0.98);
         }
 
         .product-image {
@@ -236,6 +264,11 @@
                 font-size: 0.9rem;
             }
 
+            .category-chip {
+                font-size: 0.85rem;
+                padding: 7px 14px;
+            }
+
             .product-grid {
                 grid-template-columns: repeat(3, 1fr);
                 gap: 20px;
@@ -323,6 +356,13 @@
         <div class="search-container">
             <input type="text" id="searchBox" class="search-box" placeholder="상품 검색...">
         </div>
+        <div class="category-bar" id="categoryBar">
+            <button class="category-chip active" data-category="전체" onclick="setCategory('전체')">전체</button>
+            <button class="category-chip" data-category="위생/관리" onclick="setCategory('위생/관리')">위생·관리</button>
+            <button class="category-chip" data-category="산책/외출" onclick="setCategory('산책/외출')">산책·외출</button>
+            <button class="category-chip" data-category="간식/건강" onclick="setCategory('간식/건강')">간식·건강</button>
+            <button class="category-chip" data-category="장난감/리빙" onclick="setCategory('장난감/리빙')">장난감·리빙</button>
+        </div>
         <div id="productContainer">
             <div class="loading">상품을 불러오는 중...</div>
         </div>
@@ -330,6 +370,7 @@
 
     <script>
         let allProducts = [];
+        let currentCategory = '전체';
 
         async function loadProducts() {
             const container = document.getElementById('productContainer');
@@ -348,7 +389,7 @@
                     return;
                 }
 
-                displayProducts(allProducts);
+                applyFilters();
 
             } catch (error) {
                 console.error('Error:', error);
@@ -383,20 +424,27 @@
             container.innerHTML = `<div class="product-grid">${productsHTML}</div>`;
         }
 
-        function searchProducts(query) {
-            const searchQuery = query.toLowerCase().trim();
+        function applyFilters() {
+            const searchBox = document.getElementById('searchBox');
+            const searchQuery = searchBox ? searchBox.value.toLowerCase().trim() : '';
 
-            if (!searchQuery) {
-                displayProducts(allProducts);
-                return;
-            }
-
-            const filteredProducts = allProducts.filter(product =>
-                product.title.toLowerCase().includes(searchQuery) ||
-                product.description.toLowerCase().includes(searchQuery)
-            );
+            const filteredProducts = allProducts.filter(product => {
+                const categoryMatch = currentCategory === '전체' || product.category === currentCategory;
+                const searchMatch = !searchQuery ||
+                    product.title.toLowerCase().includes(searchQuery) ||
+                    product.description.toLowerCase().includes(searchQuery);
+                return categoryMatch && searchMatch;
+            });
 
             displayProducts(filteredProducts);
+        }
+
+        function setCategory(category) {
+            currentCategory = category;
+            document.querySelectorAll('.category-chip').forEach(chip => {
+                chip.classList.toggle('active', chip.dataset.category === category);
+            });
+            applyFilters();
         }
 
         // 페이지 로드 시 상품 정보 불러오기
@@ -405,8 +453,8 @@
 
             // 검색 기능
             const searchBox = document.getElementById('searchBox');
-            searchBox.addEventListener('input', (e) => {
-                searchProducts(e.target.value);
+            searchBox.addEventListener('input', () => {
+                applyFilters();
             });
         });
     </script>
